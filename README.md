@@ -1,6 +1,6 @@
 # Extrator de Sites
 
-[![Testes](https://github.com/elcelsius/site-estrator/actions/workflows/tests.yml/badge.svg)](https://github.com/elcelsius/site-estrator/actions/workflows/tests.yml)
+[![Testes](https://github.com/ninjasoft-dev/web-scraper-for-rag/actions/workflows/tests.yml/badge.svg)](https://github.com/ninjasoft-dev/web-scraper-for-rag/actions/workflows/tests.yml)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
 
 Aplicação em Python para rastrear páginas web, extrair o conteúdo principal e
