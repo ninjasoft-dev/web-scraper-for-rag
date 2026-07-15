@@ -1,7 +1,7 @@
 # Dependências usadas pela extração, conversão e limpeza local.
 playwright>=1.61.0
 readability-lxml>=0.8.4.1
-markdownify>=1.2
+markdownify>=1.2.3
 beautifulsoup4>=4.13.5
 lxml>=6.1.0
 lxml-html-clean>=0.4.5
