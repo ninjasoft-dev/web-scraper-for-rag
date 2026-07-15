@@ -1,38 +1,28 @@
-# Extrator de Sites
+# Web Scraper for RAG
 
 [![Testes](https://github.com/ninjasoft-dev/web-scraper-for-rag/actions/workflows/tests.yml/badge.svg)](https://github.com/ninjasoft-dev/web-scraper-for-rag/actions/workflows/tests.yml)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
 
-Aplicação em Python para rastrear páginas web, extrair o conteúdo principal e
-salvá-lo em arquivos de texto. O projeto também inclui utilitários opcionais
-para sites com menus dinâmicos, conversão de PDFs, deduplicação e refino de
-documentos Markdown.
+Este repositório contém o pipeline de extração (*scraping*), tratamento e estruturação de dados web desenvolvido pela **[NinjaSoft](https://ninjasoft.com.br/)**. O objetivo principal da ferramenta é coletar conteúdos de forma eficiente e prepará-los para alimentar bases de conhecimento em sistemas de **RAG (Retrieval-Augmented Generation)**.
 
-As configurações ficam na interface, em argumentos de linha de comando ou em
-variáveis de ambiente. O repositório não contém URL, domínio, credencial ou
-nome de organização específico.
+A aplicação rastreia páginas web, extrai o conteúdo principal e salva em arquivos de texto ou Markdown. Também inclui utilitários opcionais para sites com menus dinâmicos, conversão de PDFs e deduplicação de documentos.
 
-## Recursos
+## Funcionalidades
 
-- interface gráfica em Tkinter;
-- rastreamento por profundidade real, com limite de páginas;
-- início, acompanhamento e interrupção pela interface;
-- progresso e logs exibidos na própria janela;
-- saída em `.txt` pela interface e opção de Markdown pela CLI;
-- download de PDFs encontrados durante o rastreamento;
-- respeito a `robots.txt`, intervalo entre requisições e `User-Agent`
-  configurável;
-- suporte adicional a árvores AJAX/PrimeFaces por seletores;
-- conversão e validação de documentos para pipelines de recuperação de
-  informação.
+- **Extração configurável:** Rastreamento por profundidade, limite de páginas, respeito a `robots.txt` e intervalo ajustável entre requisições.
+- **Limpeza de conteúdo:** Remoção de ruídos da página e saída estruturada em `.txt` ou Markdown (com *front matter*).
+- **Interface e CLI:** Interface gráfica em Tkinter para controle da extração, além de suporte completo via linha de comando.
+- **Preparação de dados:** Conversão, validação de metadados e deduplicação de documentos voltados para pipelines de IA.
+- **Recursos extras:** Download de PDFs encontrados durante a extração, suporte a sites com árvores AJAX/PrimeFaces e ferramentas de refino.
 
-## Requisitos
+## Tecnologias utilizadas
 
-- Python 3.10 ou superior;
-- Tkinter, normalmente incluído na instalação oficial do Python;
-- Chromium instalado pelo Playwright.
+- **Linguagem:** Python 3.10+
+- **Interface:** Tkinter
+- **Scraping:** Playwright (Chromium), requests, BeautifulSoup 
+- **Processamento:** Scripts customizados (Markdown, Regex) e integração opcional com LLMs locais ou Google
 
-## Instalação
+## Instalação e uso
 
 Clone o repositório, entre na pasta do projeto e crie um ambiente virtual:
 
