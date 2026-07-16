@@ -13,11 +13,47 @@ from extrator import (
     CrawlOptions,
     build_output_filename,
     crawl_site,
+    download_pdf,
     enqueue_discovered_links,
     is_url_in_scope,
     normalize_url,
     save_document,
 )
+
+
+class FakePdfResponse:
+    """Simula uma resposta HTTP transmitida em blocos."""
+
+    def __init__(self, chunks: list[bytes], declared_size: int = 0) -> None:
+        """Armazena blocos e cabeçalhos usados pelo downloader."""
+        self.chunks = chunks
+        self.headers = {"Content-Length": str(declared_size)} if declared_size else {}
+
+    def __enter__(self) -> FakePdfResponse:
+        """Permite usar a resposta como gerenciador de contexto."""
+        return self
+
+    def __exit__(self, *_arguments: object) -> None:
+        """Finaliza o contexto sem suprimir falhas."""
+
+    def raise_for_status(self) -> None:
+        """Representa uma resposta HTTP bem-sucedida."""
+
+    def iter_content(self, chunk_size: int) -> list[bytes]:
+        """Entrega os blocos sem depender de uma conexão real."""
+        return self.chunks
+
+
+class FakePdfSession:
+    """Devolve uma resposta previamente configurada."""
+
+    def __init__(self, response: FakePdfResponse) -> None:
+        """Guarda a resposta que será retornada por ``get``."""
+        self.response = response
+
+    def get(self, *_arguments: object, **_options: object) -> FakePdfResponse:
+        """Simula o método usado por ``requests.Session``."""
+        return self.response
 
 
 class ExtractorHelpersTests(unittest.TestCase):
@@ -107,6 +143,47 @@ class ExtractorHelpersTests(unittest.TestCase):
 
         self.assertTrue(summary.cancelled)
         playwright.assert_not_called()
+
+    def test_options_reject_credentials_in_url(self) -> None:
+        """Evita registrar acidentalmente credenciais embutidas na URL."""
+        credential_url = "https://usuario:" + "senha@example.com"
+        options = CrawlOptions(
+            base_url=credential_url,
+            output_dir=Path("saida"),
+            pdf_dir=Path("pdf"),
+        )
+        with self.assertRaisesRegex(ValueError, "usuário ou senha"):
+            options.validate()
+
+    def test_pdf_download_validates_signature(self) -> None:
+        """Aceita somente conteúdo que começa com a assinatura de PDF."""
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            logs: list[str] = []
+            path = download_pdf(
+                "https://example.com/arquivo.pdf",
+                Path(temporary_directory),
+                FakePdfSession(FakePdfResponse([b"%P", b"DF-1.7\nconteudo"])),
+                logs.append,
+                max_bytes=1_024,
+            )
+
+            self.assertIsNotNone(path)
+            self.assertTrue(path and path.exists())
+
+    def test_pdf_download_enforces_declared_limit(self) -> None:
+        """Recusa um arquivo grande antes de gravar seu conteúdo."""
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            logs: list[str] = []
+            path = download_pdf(
+                "https://example.com/grande.pdf",
+                Path(temporary_directory),
+                FakePdfSession(FakePdfResponse([b"%PDF-1.7"], declared_size=2_000)),
+                logs.append,
+                max_bytes=1_000,
+            )
+
+            self.assertIsNone(path)
+            self.assertTrue(any("exceder" in message for message in logs))
 
 
 if __name__ == "__main__":

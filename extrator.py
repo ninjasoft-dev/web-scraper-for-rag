@@ -6,11 +6,12 @@ import argparse
 import hashlib
 import re
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import Event
-from typing import Any, Callable
+from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 from urllib.robotparser import RobotFileParser
 
@@ -93,12 +94,14 @@ class CrawlOptions:
     output_format: str = "txt"
     navigation_timeout_ms: int = 120_000
     request_timeout_ms: int = 60_000
-    politeness_delay: float = 0.6
+    politeness_delay: float = 1.0
     respect_robots_txt: bool = True
-    user_agent: str = "SiteExtractor/1.0"
+    download_pdfs: bool = True
+    max_pdf_bytes: int = 50 * 1024 * 1024
+    user_agent: str = "NinjaCrawler/1.0"
 
     @classmethod
-    def from_settings(cls, settings: CrawlerSettings) -> "CrawlOptions":
+    def from_settings(cls, settings: CrawlerSettings) -> CrawlOptions:
         """Cria opções de execução a partir das configurações do ambiente."""
 
         return cls(
@@ -114,6 +117,8 @@ class CrawlOptions:
             request_timeout_ms=settings.request_timeout_ms,
             politeness_delay=settings.politeness_delay,
             respect_robots_txt=settings.respect_robots_txt,
+            download_pdfs=settings.download_pdfs,
+            max_pdf_bytes=settings.max_pdf_size_mb * 1024 * 1024,
             user_agent=settings.user_agent,
         )
 
@@ -123,12 +128,20 @@ class CrawlOptions:
         parsed_url = urlparse(self.base_url)
         if parsed_url.scheme not in {"http", "https"} or not parsed_url.netloc:
             raise ValueError("A URL inicial deve usar http:// ou https://.")
+        if parsed_url.username or parsed_url.password:
+            raise ValueError("Não inclua usuário ou senha diretamente na URL inicial.")
         if self.max_depth < 0:
             raise ValueError("A profundidade não pode ser negativa.")
+        if self.max_depth > 20:
+            raise ValueError("A profundidade máxima permitida é 20.")
         if self.max_pages < 1:
             raise ValueError("O limite de páginas deve ser maior que zero.")
         if self.output_format not in {"txt", "md"}:
             raise ValueError("O formato de saída deve ser 'txt' ou 'md'.")
+        if self.politeness_delay < 0:
+            raise ValueError("O intervalo entre requisições não pode ser negativo.")
+        if self.max_pdf_bytes < 1:
+            raise ValueError("O limite de tamanho dos PDFs deve ser maior que zero.")
 
 
 @dataclass(slots=True)
@@ -505,26 +518,51 @@ def download_pdf(
     destination: Path,
     session: requests.Session,
     log: LogCallback,
+    max_bytes: int,
 ) -> Path | None:
-    """Baixa um PDF e devolve seu caminho local quando bem-sucedido."""
+    """Baixa um PDF válido dentro do limite e o grava de forma atômica."""
 
+    partial_path: Path | None = None
     try:
-        response = session.get(url, timeout=HTTP_TIMEOUT_SECONDS)
-        response.raise_for_status()
-        if not response.content:
-            return None
-
         source_name = Path(urlparse(url).path).name or "documento.pdf"
         stem = sanitize_filename(Path(source_name).stem, max_length=180)
         digest = hashlib.sha1(url.encode("utf-8")).hexdigest()[:8]
         destination.mkdir(parents=True, exist_ok=True)
         output_path = destination / f"{stem}__{digest}.pdf"
-        output_path.write_bytes(response.content)
+        partial_path = output_path.with_suffix(".pdf.part")
+
+        with session.get(url, timeout=HTTP_TIMEOUT_SECONDS, stream=True) as response:
+            response.raise_for_status()
+            declared_size = int(response.headers.get("Content-Length", "0") or 0)
+            if declared_size > max_bytes:
+                log(f"PDF ignorado por exceder o limite configurado: {url}")
+                return None
+
+            downloaded_bytes = 0
+            signature = b""
+            with partial_path.open("wb") as output_file:
+                for chunk in response.iter_content(chunk_size=64 * 1024):
+                    if not chunk:
+                        continue
+                    if len(signature) < 5:
+                        signature = (signature + chunk)[:5]
+                    downloaded_bytes += len(chunk)
+                    if downloaded_bytes > max_bytes:
+                        raise ValueError("o arquivo excedeu o limite durante o download")
+                    output_file.write(chunk)
+
+        if signature != b"%PDF-":
+            log(f"Conteúdo ignorado porque não possui assinatura de PDF: {url}")
+            return None
+        partial_path.replace(output_path)
         log(f"PDF baixado: {output_path}")
         return output_path
-    except (OSError, requests.RequestException) as error:
+    except (OSError, requests.RequestException, ValueError) as error:
         log(f"Falha ao baixar PDF {url}: {error}")
         return None
+    finally:
+        if partial_path and partial_path.exists():
+            partial_path.unlink(missing_ok=True)
 
 
 def save_document(
@@ -665,7 +703,13 @@ def crawl_site(
                     continue
 
                 if is_pdf(url):
-                    if download_pdf(url, options.pdf_dir, session, log):
+                    if options.download_pdfs and download_pdf(
+                        url,
+                        options.pdf_dir,
+                        session,
+                        log,
+                        options.max_pdf_bytes,
+                    ):
                         summary.downloaded_pdfs += 1
                     continue
 
@@ -674,6 +718,15 @@ def crawl_site(
                         summary.cancelled = True
                         break
                     summary.failed_urls += 1
+                    continue
+
+                navigated_url = normalize_url(page.url) or url
+                if not is_url_in_scope(
+                    navigated_url,
+                    base_hostname,
+                    options.same_domain_only,
+                ):
+                    log(f"Redirecionamento fora do escopo ignorado: {navigated_url}")
                     continue
 
                 summary.visited_urls += 1
@@ -691,7 +744,13 @@ def crawl_site(
                     plain_content = html_to_plain_text(content_html)
 
                     if len(plain_content) >= MIN_CONTENT_CHARS:
-                        resolved_url = canonical_url(page, url)
+                        resolved_url = canonical_url(page, navigated_url)
+                        if not is_url_in_scope(
+                            resolved_url,
+                            base_hostname,
+                            options.same_domain_only,
+                        ):
+                            resolved_url = navigated_url
                         output_path = save_document(
                             url=resolved_url,
                             title=(page.title() or title_guess).strip(),
@@ -752,6 +811,18 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("--output-dir", type=Path, default=settings.output_dir)
     parser.add_argument("--pdf-dir", type=Path, default=settings.pdf_dir)
     parser.add_argument(
+        "--politeness-delay",
+        type=float,
+        default=settings.politeness_delay,
+        help="Intervalo mínimo entre páginas, em segundos.",
+    )
+    parser.add_argument(
+        "--max-pdf-size-mb",
+        type=int,
+        default=settings.max_pdf_size_mb,
+        help="Tamanho máximo permitido por PDF.",
+    )
+    parser.add_argument(
         "--output-format",
         choices=("txt", "md"),
         default=settings.output_format,
@@ -766,6 +837,12 @@ def parse_arguments() -> argparse.Namespace:
         action=argparse.BooleanOptionalAction,
         default=settings.respect_robots_txt,
     )
+    parser.add_argument(
+        "--download-pdfs",
+        action=argparse.BooleanOptionalAction,
+        default=settings.download_pdfs,
+    )
+    parser.add_argument("--user-agent", default=settings.user_agent)
     browser_mode = parser.add_mutually_exclusive_group()
     browser_mode.add_argument(
         "--headed",
@@ -799,9 +876,11 @@ def main() -> int:
         output_format=arguments.output_format,
         navigation_timeout_ms=settings.navigation_timeout_ms,
         request_timeout_ms=settings.request_timeout_ms,
-        politeness_delay=settings.politeness_delay,
+        politeness_delay=arguments.politeness_delay,
         respect_robots_txt=arguments.respect_robots_txt,
-        user_agent=settings.user_agent,
+        download_pdfs=arguments.download_pdfs,
+        max_pdf_bytes=arguments.max_pdf_size_mb * 1024 * 1024,
+        user_agent=arguments.user_agent,
     )
     try:
         crawl_site(options)

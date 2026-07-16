@@ -1,4 +1,6 @@
 # Dependências usadas pela extração, conversão e limpeza local.
+customtkinter==5.2.2
+Pillow>=10.4,<12
 playwright>=1.61.0
 readability-lxml>=0.8.4.1
 markdownify>=1.2

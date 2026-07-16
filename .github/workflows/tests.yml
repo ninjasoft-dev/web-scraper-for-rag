@@ -1,4 +1,4 @@
-name: Testes
+name: Qualidade
 
 on:
   push:
@@ -24,6 +24,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements-dev.txt -r requirements-llm.txt
+          python -m pip install --no-deps -e .
 
       - name: Verificar segredos
         run: detect-secrets-hook $(git ls-files)

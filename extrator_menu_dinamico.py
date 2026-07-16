@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import re
 import time
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -119,7 +120,7 @@ def write_document(path: Path, metadata: dict[str, Any], body: str) -> None:
 def wait_for_ajax_idle(page: Any, timeout_ms: int = 12_000) -> None:
     """Espera componentes PrimeFaces deixarem o estado visual de carregamento."""
 
-    try:
+    with suppress(PlaywrightTimeout):
         page.wait_for_function(
             """() => {
                 const busy = document.querySelectorAll(
@@ -129,8 +130,6 @@ def wait_for_ajax_idle(page: Any, timeout_ms: int = 12_000) -> None:
             }""",
             timeout=timeout_ms,
         )
-    except PlaywrightTimeout:
-        pass
 
 
 def select_dataset(page: Any, options: DynamicMenuOptions) -> None:

@@ -22,6 +22,8 @@ class ConfigTests(unittest.TestCase):
             "MAX_PAGES": "12",
             "MAX_DEPTH": "4",
             "RESPECT_ROBOTS_TXT": "false",
+            "DOWNLOAD_PDFS": "false",
+            "MAX_PDF_SIZE_MB": "15",
         }
         with patch.dict(os.environ, environment, clear=False):
             settings = load_settings()
@@ -31,6 +33,8 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(settings.max_pages, 12)
         self.assertEqual(settings.max_depth, 4)
         self.assertFalse(settings.respect_robots_txt)
+        self.assertFalse(settings.download_pdfs)
+        self.assertEqual(settings.max_pdf_size_mb, 15)
 
     def test_invalid_numbers_fall_back_to_defaults(self) -> None:
         """Valores numéricos inválidos não devem impedir a inicialização."""
@@ -42,8 +46,8 @@ class ConfigTests(unittest.TestCase):
         ):
             settings = load_settings()
 
-        self.assertEqual(settings.max_pages, 500)
-        self.assertEqual(settings.politeness_delay, 0.6)
+        self.assertEqual(settings.max_pages, 100)
+        self.assertEqual(settings.politeness_delay, 1.0)
 
 
 if __name__ == "__main__":

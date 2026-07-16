@@ -81,6 +81,8 @@ class CrawlerSettings:
     request_timeout_ms: int
     politeness_delay: float
     respect_robots_txt: bool
+    download_pdfs: bool
+    max_pdf_size_mb: int
     user_agent: str
 
 
@@ -95,7 +97,7 @@ def load_settings() -> CrawlerSettings:
         base_url=os.getenv("DEFAULT_BASE_URL", "https://example.com"),
         same_domain_only=_read_bool("SAME_DOMAIN_ONLY", True),
         headless=_read_bool("HEADLESS", True),
-        max_pages=_read_int("MAX_PAGES", 500, minimum=1),
+        max_pages=_read_int("MAX_PAGES", 100, minimum=1),
         max_depth=_read_int("MAX_DEPTH", 2),
         output_dir=Path(os.getenv("OUTPUT_DIR", "data/0_extracao_bruta")).expanduser(),
         pdf_dir=Path(os.getenv("PDF_OUTPUT_DIR", "pdf/originais")).expanduser(),
@@ -110,10 +112,12 @@ def load_settings() -> CrawlerSettings:
             60_000,
             minimum=1_000,
         ),
-        politeness_delay=_read_float("POLITENESS_DELAY", 0.6),
+        politeness_delay=_read_float("POLITENESS_DELAY", 1.0),
         respect_robots_txt=_read_bool("RESPECT_ROBOTS_TXT", True),
-        user_agent=os.getenv("CRAWLER_USER_AGENT", "SiteExtractor/1.0").strip()
-        or "SiteExtractor/1.0",
+        download_pdfs=_read_bool("DOWNLOAD_PDFS", True),
+        max_pdf_size_mb=_read_int("MAX_PDF_SIZE_MB", 50, minimum=1),
+        user_agent=os.getenv("CRAWLER_USER_AGENT", "NinjaCrawler/1.0").strip()
+        or "NinjaCrawler/1.0",
     )
 
 

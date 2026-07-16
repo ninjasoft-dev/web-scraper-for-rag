@@ -11,10 +11,11 @@ import re
 import shutil
 import time
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterable, TextIO
+from typing import Any, TextIO
 
 import requests
 import yaml
@@ -62,8 +63,19 @@ LLM_TIMEOUT_SECONDS = 120
 LLM_MAX_RETRIES = 4
 LLM_REQUESTS_PER_MINUTE = 20
 
-REFINEMENT_PROMPT = """Você é um refinador de texto para RAG. Reescreva levemente para clareza, padronize títulos, quebras de linha e listas e corrija erros de OCR, sem inventar informações. Preserve o idioma original, nomes, números, datas e citações. Retorne somente o corpo do documento em Markdown, sem prólogos, epílogos, comentários ou JSON. Se não houver conteúdo, retorne vazio."""
-OLLAMA_SYSTEM_PROMPT = """Você refina documentos para indexação em RAG. Devolva apenas o conteúdo final em Markdown válido. Não inclua preâmbulos, JSON, explicações ou texto externo ao documento. Não invente dados e preserve o idioma, os números e as datas do original."""
+REFINEMENT_PROMPT = (
+    "Você é um refinador de texto para RAG. Reescreva levemente para clareza, "
+    "padronize títulos, quebras de linha e listas e corrija erros de OCR, sem "
+    "inventar informações. Preserve o idioma original, nomes, números, datas e "
+    "citações. Retorne somente o corpo do documento em Markdown, sem prólogos, "
+    "epílogos, comentários ou JSON. Se não houver conteúdo, retorne vazio."
+)
+OLLAMA_SYSTEM_PROMPT = (
+    "Você refina documentos para indexação em RAG. Devolva apenas o conteúdo "
+    "final em Markdown válido. Não inclua preâmbulos, JSON, explicações ou texto "
+    "externo ao documento. Não invente dados e preserve o idioma, os números e "
+    "as datas do original."
+)
 
 
 @dataclass(frozen=True, slots=True)
