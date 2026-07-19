@@ -1,6 +1,6 @@
 # Arquitetura
 
-O Ninja Crawler separa coleta, preparação documental e interface. Essa divisão
+O NinjaSoft Crawler separa coleta, preparação documental e interface. Essa divisão
 mantém a execução por linha de comando reutilizável e permite testar a validação
 da GUI sem abrir uma janela ou acessar a rede.
 

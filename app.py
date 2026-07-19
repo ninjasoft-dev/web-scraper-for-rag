@@ -1,4 +1,4 @@
-"""Interface desktop do Ninja Crawler com identidade visual da NinjaSoft."""
+"""Interface desktop do NinjaSoft Crawler."""
 
 from __future__ import annotations
 
@@ -112,7 +112,7 @@ class NinjaCrawlerApp(ctk.CTk):
         self.events: queue.Queue[tuple[str, object]] = queue.Queue()
         self.close_requested = False
 
-        self.title("Ninja Crawler · NinjaSoft")
+        self.title("NinjaSoft Crawler")
         self.geometry("1180x860")
         self.minsize(1020, 740)
         self.grid_columnconfigure(1, weight=1)
@@ -169,7 +169,7 @@ class NinjaCrawlerApp(ctk.CTk):
 
         ctk.CTkLabel(
             sidebar,
-            text="NINJA CRAWLER",
+            text="NINJASOFT CRAWLER",
             font=ctk.CTkFont(size=11, weight="bold"),
             text_color=COLORS["accent"],
         ).grid(row=1, column=0, padx=31, pady=(0, 36), sticky="w")
@@ -777,7 +777,7 @@ CrawlerApp = NinjaCrawlerApp
 
 
 def main() -> None:
-    """Abre a interface gráfica do Ninja Crawler."""
+    """Abre a interface gráfica do NinjaSoft Crawler."""
     NinjaCrawlerApp().mainloop()
 
 

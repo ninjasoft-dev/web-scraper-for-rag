@@ -37,7 +37,7 @@ function Save-CrawlerScreenshot {
             Start-Sleep -Milliseconds 200
             $windowProcess = Get-Process pythonw -ErrorAction SilentlyContinue | Where-Object {
                 $_.StartTime -ge $startedAt.AddSeconds(-1) -and
-                $_.MainWindowTitle -eq "Ninja Crawler · NinjaSoft"
+                $_.MainWindowTitle -eq "NinjaSoft Crawler"
             } | Select-Object -First 1
             if ($windowProcess) { break }
         }

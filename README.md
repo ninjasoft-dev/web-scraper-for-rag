@@ -2,18 +2,18 @@
   <img src="assets/ninjasoft-logo.png" alt="NinjaSoft" width="180">
 </p>
 
-# Ninja Crawler
+# NinjaSoft Crawler
 
 [![Qualidade](https://github.com/ninjasoft-dev/ninja-crawler/actions/workflows/tests.yml/badge.svg)](https://github.com/ninjasoft-dev/ninja-crawler/actions/workflows/tests.yml)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-7C3AED.svg)](LICENSE)
 
 Web crawler responsável para transformar conteúdo público em datasets de RAG.
-O **Ninja Crawler**, projeto aberto da [NinjaSoft](https://ninjasoft.com.br/),
+O **NinjaSoft Crawler**, projeto aberto da [NinjaSoft](https://ninjasoft.com.br/),
 combina navegação com Playwright, extração de conteúdo principal e uma etapa
 opcional de refinamento por LLM.
 
-![Interface escura do Ninja Crawler](docs/assets/ninja-crawler-escuro.png)
+![Interface escura do NinjaSoft Crawler](docs/assets/ninja-crawler-escuro.png)
 
 ## Por que um crawler, e não apenas um scraper?
 
@@ -37,7 +37,7 @@ termos do site, direitos autorais, proteção de dados e legislação aplicável
 desative `robots.txt`, o limite de domínio ou o intervalo entre requisições sem
 entender o impacto. O operador é responsável pelas URLs e pelos dados coletados.
 
-O Ninja Crawler não tenta contornar autenticação, CAPTCHA, bloqueios ou controles
+O NinjaSoft Crawler não tenta contornar autenticação, CAPTCHA, bloqueios ou controles
 de acesso. Credenciais embutidas em URLs são rejeitadas.
 
 ## Requisitos
@@ -95,7 +95,7 @@ pode ser iniciada com `ninja-crawler-gui`.
 <details>
 <summary>Ver tema claro</summary>
 
-![Interface clara do Ninja Crawler](docs/assets/ninja-crawler-claro.png)
+![Interface clara do NinjaSoft Crawler](docs/assets/ninja-crawler-claro.png)
 
 </details>
 
