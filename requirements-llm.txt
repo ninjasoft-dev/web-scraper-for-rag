@@ -2,4 +2,4 @@
 
 # Necessário apenas para o provedor Google do refinador.
 google-genai>=2.11.0
-pyasn1>=0.6.3
+pyasn1>=0.6.4
